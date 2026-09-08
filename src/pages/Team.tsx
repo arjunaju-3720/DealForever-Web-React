@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import PageBanner from "../components/PageBanner";
 import { teamMembers } from "../data/siteData";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 
 const getFullImageUrl = (path: string) => {
   if (!path) return "";
@@ -26,10 +27,11 @@ export default function Team() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllTeam();
-        if (Array.isArray(data) && data.length > 0) {
-          const activeTeam = data
-            .filter((m: any) => m.isActive !== false)
-            .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0))
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        if (items.length > 0) {
+          const activeTeam = items
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0))
             .map((m: any) => {
               const matchedMock = teamMembers.find(
                 (tm) => tm.name.toLowerCase() === m.name.toLowerCase()

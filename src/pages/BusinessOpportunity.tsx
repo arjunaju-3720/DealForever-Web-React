@@ -2,6 +2,7 @@ import { CheckCircle2, X, ChevronRight } from "lucide-react";
 import PageBanner from "../components/PageBanner";
 import { useState, useRef, useEffect } from "react";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 import TermsAndConditionsModal from "../components/TermsandConditions";
 import {
   businessOpportunityImages,
@@ -191,7 +192,7 @@ export default function BusinessOpportunity() {
         const items = data && Array.isArray(data.items) ? data.items : [];
         if (items.length > 0) {
           const activeItems = items
-            .filter((item: any) => item.isActive !== false)
+            .filter(isItemActive)
             .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0))
             .map((item: any) => {
               const matchedStatic = financialItems.find(

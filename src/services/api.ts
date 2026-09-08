@@ -130,14 +130,14 @@ export const DealsForeverApi = {
   },
 
   // ── Indexpopup Service ──
-  getAllIndexPopups: async () => {
-    const response = await apiClient.get('/Indexpopup/get-all-index-popup');
+  getAllIndexPopups: async (params?: QueryParams) => {
+    const response = await apiClient.get('/Indexpopup/get-all-index-popup', { params });
     return extractResponseData<any>(response);
   },
 
   // ── NewsandMedia Service ──
-  getAllNewsAndMedia: async () => {
-    const response = await apiClient.get('/NewsandMedia/get-all-news-and-media');
+  getAllNewsAndMedia: async (params?: QueryParams) => {
+    const response = await apiClient.get('/NewsandMedia/get-all-news-and-media', { params });
     return extractResponseData<any>(response);
   },
 
@@ -148,8 +148,8 @@ export const DealsForeverApi = {
   },
 
   // ── Offer Service ──
-  getAllOffers: async () => {
-    const response = await apiClient.get('/Offer/get-all-offers');
+  getAllOffers: async (params?: QueryParams) => {
+    const response = await apiClient.get('/Offer/get-all-offers', { params });
     return extractResponseData<any>(response);
   },
 
@@ -226,8 +226,8 @@ export const DealsForeverApi = {
   },
 
   // ── VideoGallery Service ──
-  getAllVideoGallery: async () => {
-    const response = await apiClient.get('/VideoGallery/get-all-video-gallery');
+  getAllVideoGallery: async (params?: QueryParams) => {
+    const response = await apiClient.get('/VideoGallery/get-all-video-gallery', { params });
     return extractResponseData<any>(response);
   },
 

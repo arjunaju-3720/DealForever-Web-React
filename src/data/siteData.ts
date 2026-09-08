@@ -6,23 +6,24 @@ import {
   FaYoutube,
   FaXTwitter,
 } from "react-icons/fa6";
+import { BASE_URL } from "../utils/baseUrl";
 
 const credibility =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-trust-48.png";
+  BASE_URL + "/images/icons/icons8-trust-48.png";
 const honesty =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-trust-50.png";
+  BASE_URL + "/images/icons/icons8-trust-50.png";
 const equality =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-balance-64 (3).png";
+  BASE_URL + "/images/icons/icons8-balance-64 (3).png";
 const authentic =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-authentic-64.png";
+  BASE_URL + "/images/icons/icons8-authentic-64.png";
 const sincerity =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-handshake-96.png";
+  BASE_URL + "/images/icons/icons8-handshake-96.png";
 const customer =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-customer-64.png";
+  BASE_URL + "/images/icons/icons8-customer-64.png";
 const empowerment =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-confidence-64.png";
+  BASE_URL + "/images/icons/icons8-confidence-64.png";
 const leadership =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-leadership-100.png";
+  BASE_URL + "/images/icons/icons8-leadership-100.png";
 
 export const socialIcons: Record<string, IconType> = {
   instagram: FaInstagram,
@@ -44,7 +45,7 @@ export const siteConfig = {
     "Door No. 13/501, 2nd Floor, Metal Mart Building, Palayam Jn., Kallai Road, Kozhikode, Kerala - 673002",
   copyright:
     "Copyrights 2025 Deal Forever Enterprises LLP | All Rights Reserved",
-  brands: ["Assura", "Athulya", "Orianna"],
+  brands: ["NOORU", "Assura", "Atulya", "Orianna", "sanskriti"],
   social: {
     instagram: "https://instagram.com/dealforever",
     twitter: "https://x.com/dealforever",
@@ -163,10 +164,10 @@ export const navItems = [
     //   { label: "Digital Products", path: "/categories?cat=digital" },
     // ],
     children: [
+      { label: "Men's Fashion", path: "/categories/men's-fashion" },
+      { label: "Books", path: "/categories/books" },
+      { label: "Home Care", path: "/categories/home-care" },
       { label: "Personal Care", path: "/categories/personal-care" },
-      { label: "Paints", path: "/categories/paints" },
-      { label: "Veg", path: "/categories/veg" },
-      { label: "Health & Wellness", path: "/categories/health-&-wellness" },
     ],
   },
   {
@@ -217,16 +218,16 @@ export const navMobItems = [
       { label: "Contact Us", path: "/contact" },
     ],
   },
-  // {
-  //   label: "Categories",
-  //   path: "/categories",
-  //   children: [
-  //     { label: "Health & Wellness", path: "/categories?cat=health" },
-  //     { label: "Personal Care", path: "/categories?cat=personal-care" },
-  //     { label: "Home Care", path: "/categories?cat=home-care" },
-  //     { label: "Digital Products", path: "/categories?cat=digital" },
-  //   ],
-  // },
+  {
+    label: "Categories",
+    path: "/categories",
+    children: [
+      { label: "Men's Fashion", path: "/categories/men's-fashion" },
+      { label: "Books", path: "/categories/books" },
+      { label: "Home Care", path: "/categories/home-care" },
+      { label: "Personal Care", path: "/categories/personal-care" },
+    ],
+  },
   {
     label: "Brand",
     path: "/brands",
@@ -319,42 +320,42 @@ export const marketingHighlights = [
   {
     title: "Simplified Dual Marketing Plan",
     description: "Easy to understand and execute business model",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-documents-50.png`,
+    icon: `${BASE_URL}/images/icons/icons8-documents-50.png`,
   },
   {
     title: "Accumulative BV",
     description: "Business Volume accumulates for better rewards",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-money-50.png`,
+    icon: `${BASE_URL}/images/icons/icons8-money-50.png`,
   },
   {
     title: "Infinite Depth Calculation",
     description: "Earn from unlimited depth in your network",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-depth-48.png`,
+    icon: `${BASE_URL}/images/icons/icons8-depth-48.png`,
   },
   {
     title: "No Rank Demotion",
     description: "Once achieved, your rank stays permanent",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-decrease-50.png`,
+    icon: `${BASE_URL}/images/icons/icons8-decrease-50.png`,
   },
   {
     title: "No Flesh Out",
     description: "Your hard work never goes to waste",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-delete-trash-50.png`,
+    icon: `${BASE_URL}/images/icons/icons8-delete-trash-50.png`,
   },
   {
     title: "No Time Frame for Achievers",
     description: "Achieve at your own pace",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-time-64.png`,
+    icon: `${BASE_URL}/images/icons/icons8-time-64.png`,
   },
   {
     title: "Limitless Achievements",
     description: "No ceiling on what you can earn",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-infinity-64 (1).png `,
+    icon: `${BASE_URL}/images/icons/icons8-infinity-64 (1).png`,
   },
   {
     title: "Equal Opportunities",
     description: "Everyone starts with the same opportunity",
-    icon: `${import.meta.env.VITE_BASE_URL}/images/icons/icons8-balance-64 (1).png`,
+    icon: `${BASE_URL}/images/icons/icons8-balance-64 (1).png`,
   },
 ];
 
@@ -1066,58 +1067,58 @@ export const brands = [
   {
     id: 1,
     name: "Brand 1",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-1.png`,
+    logo: `${BASE_URL}/images/resource/client1-1.png`,
   },
   {
     id: 2,
     name: "Brand 2",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-2.png`,
+    logo: `${BASE_URL}/images/resource/client1-2.png`,
   },
   {
     id: 3,
     name: "Brand 3",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-3.png`,
+    logo: `${BASE_URL}/images/resource/client1-3.png`,
   },
   {
     id: 4,
     name: "Brand 4",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-4.png`,
+    logo: `${BASE_URL}/images/resource/client1-4.png`,
   },
   {
     id: 5,
     name: "Brand 5",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-5.png`,
+    logo: `${BASE_URL}/images/resource/client1-5.png`,
   },
   {
     id: 6,
     name: "Brand 6",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-1.png`,
+    logo: `${BASE_URL}/images/resource/client1-1.png`,
   },
   {
     id: 7,
     name: "Brand 7",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-2.png`,
+    logo: `${BASE_URL}/images/resource/client1-2.png`,
   },
   {
     id: 8,
     name: "Brand 8",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-3.png`,
+    logo: `${BASE_URL}/images/resource/client1-3.png`,
   },
   {
     id: 9,
     name: "Brand 9",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-4.png`,
+    logo: `${BASE_URL}/images/resource/client1-4.png`,
   },
   {
     id: 10,
     name: "Brand 10",
-    logo: `${import.meta.env.VITE_BASE_URL}/images/resource/client1-5.png`,
+    logo: `${BASE_URL}/images/resource/client1-5.png`,
   },
 ];
 
 // ─── Business Opportunity Page Data ─────────────────────────────────────────
 
-const BIZ_IMG = import.meta.env.VITE_BASE_URL + "/images/";
+const BIZ_IMG = BASE_URL + "/images/";
 const BIZ_OPP_IMG = `${BIZ_IMG}BusinessOpportunity/UPDATED/`;
 const BUSY = `${BIZ_IMG}BusinessOpportunity/`;
 

@@ -3,6 +3,7 @@ import { Download, FileText } from 'lucide-react';
 import PageBanner from '../components/PageBanner';
 import { downloadItems } from '../data/siteData';
 import { DealsForeverApi } from '../services/api';
+import { isItemActive } from '../utils/baseUrl';
 
 const getDocType = (path: string) => {
   if (!path) return 'FILE';
@@ -33,8 +34,11 @@ export default function Downloads() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllDocuments();
-        if (Array.isArray(data) && data.length > 0) {
-          const activeDocs = data.filter((d: any) => d.isActive !== false);
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        if (items.length > 0) {
+          const activeDocs = items
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0));
           setDocuments(activeDocs);
         }
         setError(null);

@@ -3,6 +3,7 @@ import { MapPin, Phone, ExternalLink } from 'lucide-react';
 import PageBanner from '../components/PageBanner';
 import { branches } from '../data/siteData';
 import { DealsForeverApi } from '../services/api';
+import { isItemActive } from '../utils/baseUrl';
 
 const formatName = (name: string) => {
   if (!name) return '';
@@ -33,7 +34,7 @@ export default function Branches() {
         ]);
 
         if (Array.isArray(branchesRes) && branchesRes.length > 0) {
-          const activeBranches = branchesRes.filter((b: any) => b.isActive !== false);
+          const activeBranches = branchesRes.filter(isItemActive);
           setBranchesList(activeBranches);
         }
         if (Array.isArray(statesRes)) {

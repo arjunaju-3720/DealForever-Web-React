@@ -4,6 +4,7 @@ import PageBanner from "../components/PageBanner";
 import TestimonialModal from "../components/TestimonialModal";
 import { testimonials } from "../data/siteData";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 
 const getFullImageUrl = (path: string) => {
   if (!path) return '';
@@ -33,8 +34,10 @@ export default function Testimonials() {
     const fetchTestimonials = async () => {
       try {
         const data = await DealsForeverApi.getAllTestimonials();
-        const activeTestimonials = (Array.isArray(data) ? data : [])
-          .filter((t: any) => t.isActive)
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        const activeTestimonials = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0))
           .map((t: any) => ({
             id: t.id,
             name: t.name,
@@ -42,6 +45,7 @@ export default function Testimonials() {
             location: "",
             text: t.content,
             image: getFullImageUrl(t.imagePath),
+            priority: t.priority ?? t.displayOrder,
           }));
         if (activeTestimonials.length > 0) {
           setTestimonialsList(activeTestimonials);

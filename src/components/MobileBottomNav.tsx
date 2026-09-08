@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Grid3x3 as Grid3X3, Layers, ShoppingBag, User } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { DealsForeverApi } from '../services/api';
+import { isItemActive } from '../utils/baseUrl';
 
 const bottomNavItems = [
   { label: 'Home', path: '/', icon: Home },
@@ -10,12 +12,51 @@ const bottomNavItems = [
   { label: 'My Account', path: '#', icon: User },
 ];
 
-const brandList = ['Assura', 'Athulya', 'Orianna'];
-const categoryList = ['Health & Wellness', 'Personal Care', 'Home Care', 'Digital Products'];
+const fallbackBrandList = ['NOORU', 'Assura', 'Atulya', 'Orianna', 'sanskriti'];
+const fallbackCategoryList = ["Men's Fashion", 'Books', 'Home Care', 'Personal Care'];
 
 export default function MobileBottomNav() {
   const location = useLocation();
   const [activeSheet, setActiveSheet] = useState<'brand' | 'category' | null>(null);
+  const [categories, setCategories] = useState<string[]>(fallbackCategoryList);
+  const [brands, setBrands] = useState<string[]>(fallbackBrandList);
+
+  useEffect(() => {
+    const fetchNavItems = async () => {
+      try {
+        const [catRes, brandRes] = await Promise.allSettled([
+          DealsForeverApi.getAllCategories(),
+          DealsForeverApi.getAllOurBrands({ PageSize: 100 }),
+        ]);
+
+        if (catRes.status === 'fulfilled' && catRes.value) {
+          const items = Array.isArray(catRes.value) ? catRes.value : (catRes.value.items || []);
+          if (items.length > 0) {
+            const activeCats = items
+              .filter(isItemActive)
+              .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0))
+              .map((c: any) => c.categoryName);
+            if (activeCats.length > 0) setCategories(activeCats);
+          }
+        }
+
+        if (brandRes.status === 'fulfilled' && brandRes.value) {
+          const items = Array.isArray(brandRes.value) ? brandRes.value : (brandRes.value.items || []);
+          if (items.length > 0) {
+            const activeBrands = items
+              .filter(isItemActive)
+              .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0))
+              .map((b: any) => b.ourBrandName);
+            if (activeBrands.length > 0) setBrands(activeBrands);
+          }
+        }
+      } catch (e) {
+        // use fallback
+      }
+    };
+
+    fetchNavItems();
+  }, []);
 
   const handleNavClick = (item: typeof bottomNavItems[0]) => {
     if (item.label === 'Brand') {
@@ -78,7 +119,7 @@ export default function MobileBottomNav() {
             </button>
           </div>
           <div className="space-y-2">
-            {brandList.map((brand) => (
+            {brands.map((brand) => (
               <Link
                 key={brand}
                 to={`/brands?brand=${brand.toLowerCase()}`}
@@ -102,7 +143,7 @@ export default function MobileBottomNav() {
             </button>
           </div>
           <div className="space-y-2">
-            {categoryList.map((cat) => (
+            {categories.map((cat) => (
               <Link
                 key={cat}
                 to={`/categories/${cat.toLowerCase().replace(/\s+/g, '-')}`}

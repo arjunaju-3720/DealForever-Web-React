@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight , ArrowRight} from 'lucide-react';
 import PageBanner from '../components/PageBanner';
 import { DealsForeverApi } from '../services/api';
+import { isItemActive } from '../utils/baseUrl';
 
 const getFullImageUrl = (path: string) => {
   if (!path) return '';
@@ -12,43 +13,77 @@ const getFullImageUrl = (path: string) => {
   return `${baseApiUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 };
 
+const FALLBACK_OFFER_IMAGE = "https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=800";
+
 export default function Offers() {
   const [offersList, setOffersList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedOffer, setSelectedOffer] = useState<any | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
     const fetchOffers = async () => {
       try {
+        setLoading(true);
         const data = await DealsForeverApi.getAllOffers();
-        const mapped = (Array.isArray(data) ? data : []).map((item: any) => {
-          const subImages = Array.isArray(item.offerImages) && item.offerImages.length > 0
-            ? item.offerImages.map((img: any) => getFullImageUrl(img.imagePath))
-            : [getFullImageUrl(item.imagePath)];
-          return {
-            id: item.offerId,
-            title: item.offerTitle,
-            description: item.offerSubtitle,
-            fullDescription: item.offerSubtitle,
-            image: getFullImageUrl(item.imagePath),
-            validTill: new Date(item.offerDate).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric'
-            }),
-            subImages
-          };
-        });
+        const items = Array.isArray(data)
+          ? data
+          : data && Array.isArray(data.items)
+          ? data.items
+          : [];
+
+        const mapped = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+          .map((item: any) => {
+            const mainImg = item.imagePath ? getFullImageUrl(item.imagePath) : "";
+            const subImages = Array.isArray(item.offerImages) && item.offerImages.length > 0
+              ? item.offerImages
+                  .filter((img: any) => Boolean(img.imagePath))
+                  .sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+                  .map((img: any) => getFullImageUrl(img.imagePath))
+              : [];
+
+            const allImages = Array.from(new Set([mainImg, ...subImages].filter(Boolean)));
+            const effectiveImage = mainImg || (allImages.length > 0 ? allImages[0] : FALLBACK_OFFER_IMAGE);
+            const effectiveSubImages = allImages.length > 0 ? allImages : [effectiveImage];
+
+            let formattedDate = "Limited Period";
+            if (item.offerDate) {
+              const d = new Date(item.offerDate);
+              if (!isNaN(d.getTime())) {
+                formattedDate = d.toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric'
+                });
+              }
+            }
+
+            return {
+              id: item.offerId,
+              title: item.offerTitle || "Special Offer",
+              description: item.offerSubtitle || "",
+              fullDescription: item.offerSubtitle || "",
+              image: effectiveImage,
+              validTill: formattedDate,
+              subImages: effectiveSubImages,
+              displayOrder: item.displayOrder ?? 0,
+            };
+          });
+
         setOffersList(mapped);
       } catch (err) {
         console.error("Failed to load offers:", err);
+      } finally {
+        setLoading(false);
       }
     };
     fetchOffers();
   }, []);
 
   useEffect(() => {
-    if (!selectedOffer) return;
+    if (!selectedOffer || !selectedOffer.subImages || selectedOffer.subImages.length <= 1) return;
     setCurrentSlide(0);
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % selectedOffer.subImages.length);
@@ -156,40 +191,42 @@ export default function Offers() {
                   />
                 ))}
 
-                {/* Prev Button */}
-                <button
-                  onClick={() =>
-                    setCurrentSlide((prev) =>
-                      (prev - 1 + selectedOffer.subImages.length) % selectedOffer.subImages.length
-                    )
-                  }
-                  className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-
-                {/* Next Button */}
-                <button
-                  onClick={() =>
-                    setCurrentSlide((prev) => (prev + 1) % selectedOffer.subImages.length)
-                  }
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
-                >
-                  <ChevronRight size={18} />
-                </button>
-
-                {/* Dots */}
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-                  {selectedOffer.subImages.map((_, i) => (
+                {/* Carousel Controls */}
+                {selectedOffer.subImages.length > 1 && (
+                  <>
                     <button
-                      key={i}
-                      onClick={() => setCurrentSlide(i)}
-                      className={`w-1.5 h-1.5 rounded-full transition-all ${
-                        i === currentSlide ? 'bg-white w-4' : 'bg-white/50'
-                      }`}
-                    />
-                  ))}
-                </div>
+                      onClick={() =>
+                        setCurrentSlide((prev) =>
+                          (prev - 1 + selectedOffer.subImages.length) % selectedOffer.subImages.length
+                        )
+                      }
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        setCurrentSlide((prev) => (prev + 1) % selectedOffer.subImages.length)
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+                      {selectedOffer.subImages.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setCurrentSlide(i)}
+                          className={`w-1.5 h-1.5 rounded-full transition-all ${
+                            i === currentSlide ? 'bg-white w-4' : 'bg-white/50'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Divider

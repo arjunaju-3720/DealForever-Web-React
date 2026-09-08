@@ -4,18 +4,15 @@ import { useRef } from "react";
 import PageBanner from "../components/PageBanner";
 import { coreValues } from "../data/siteData";
 import PromiseSlider from "../components/PromiseSlider";
+import { BASE_URL } from "../utils/baseUrl";
 
-const beforeIcon = import.meta.env.VITE_BASE_URL + "/images/icons/before.png";
-const vision =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-vision-64.png";
-const mission =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-mission-50.png";
+const beforeIcon = BASE_URL + "/images/icons/before.png";
+const vision = BASE_URL + "/images/icons/icons8-vision-64.png";
+const mission = BASE_URL + "/images/icons/icons8-mission-50.png";
 const messagetoDistributors =
-  import.meta.env.VITE_BASE_URL + "/images/resource/about-main-image.png";
-const aboutus =
-  import.meta.env.VITE_BASE_URL + "/images/banner/about-us.png";
-const messageTo =
-  import.meta.env.VITE_BASE_URL + "/images/banner/message.png";
+  BASE_URL + "/images/resource/about-main-image.png";
+const aboutus = BASE_URL + "/images/banner/about-us.png";
+const messageTo = BASE_URL + "/images/banner/message.png";
 
 
 export default function About() {

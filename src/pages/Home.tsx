@@ -30,13 +30,13 @@ import TestimonialModal from "../components/TestimonialModal";
 import OfferModal from "../components/SpecialOfferModal";
 import NewsModal from "../components/NewsModal";
 import { DealsForeverApi } from "../services/api";
+import { BASE_URL, isItemActive } from "../utils/baseUrl";
 
 //images
 const medicalInsurance =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-insurance-64 (1).png";
-const educationalScholarship =
-  import.meta.env.VITE_BASE_URL + "/images/icons/icons8-graduation-64.png";
-const beforeIcon = import.meta.env.VITE_BASE_URL + "/images/icons/before.png";
+  BASE_URL + "/images/icons/icons8-insurance-64 (1).png";
+const educationalScholarship = BASE_URL + "/images/icons/icons8-graduation-64.png";
+const beforeIcon = BASE_URL + "/images/icons/before.png";
 
 const benefitIcons: Record<string, React.ElementType> = {
   "shield-check": ShieldCheck,
@@ -143,9 +143,9 @@ export default function Home() {
   useEffect(() => {
     const fetchBrands = async () => {
       try {
-        const data = await DealsForeverApi.getAllOurBrands();
-        const items = data && Array.isArray(data.items) ? data.items : [];
-        const baseUrl = import.meta.env.VITE_BASE_URL || "";
+        const data = await DealsForeverApi.getAllOurBrands({ PageSize: 100 });
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        const baseUrl = BASE_URL;
         const fallbackLogos = [
           `${baseUrl}/images/resource/client1-1.png`,
           `${baseUrl}/images/resource/client1-2.png`,
@@ -153,7 +153,11 @@ export default function Home() {
           `${baseUrl}/images/resource/client1-4.png`,
           `${baseUrl}/images/resource/client1-5.png`,
         ];
-        const mapped = items.map((brand: any, idx: number) => ({
+        const activeBrands = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0));
+
+        const mapped = activeBrands.map((brand: any, idx: number) => ({
           logo: brand.imagePath ? getFullImageUrl(brand.imagePath) : fallbackLogos[idx % fallbackLogos.length],
           name: brand.ourBrandName,
         }));
@@ -171,8 +175,10 @@ export default function Home() {
     const fetchTestimonials = async () => {
       try {
         const data = await DealsForeverApi.getAllTestimonials();
-        const activeTestimonials = (Array.isArray(data) ? data : [])
-          .filter((t: any) => t.isActive)
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        const activeTestimonials = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0))
           .map((t: any) => ({
             id: t.id,
             name: t.name,
@@ -195,15 +201,29 @@ export default function Home() {
     const fetchNews = async () => {
       try {
         const data = await DealsForeverApi.getAllNewsAndMedia();
-        const activeNews = (Array.isArray(data) ? data : [])
-          .filter((item: any) => item.isActive)
-          .map((item: any) => ({
-            image: getFullImageUrl(item.imagePath),
-            title: item.title,
-            date: item.blogDate,
-            excerpt: item.content,
-            description: item.content,
-          }));
+        const items = Array.isArray(data)
+          ? data
+          : data && Array.isArray(data.items)
+          ? data.items
+          : [];
+
+        const activeNews = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0))
+          .map((item: any) => {
+            const img = item.imagePath || item.popupImagePath;
+            return {
+              id: item.blogId,
+              image: img ? getFullImageUrl(img) : "",
+              title: item.title || "Latest Update",
+              date: item.blogDate || new Date().toISOString(),
+              excerpt: item.content || "",
+              description: item.content || "",
+              priority: item.priority,
+              from: "Admin",
+            };
+          });
+
         if (activeNews.length > 0) {
           setNewsList(activeNews);
         }
@@ -218,24 +238,52 @@ export default function Home() {
     const fetchOffers = async () => {
       try {
         const data = await DealsForeverApi.getAllOffers();
-        const mapped = (Array.isArray(data) ? data : []).map((item: any) => {
-          const subImages = Array.isArray(item.offerImages) && item.offerImages.length > 0
-            ? item.offerImages.map((img: any) => getFullImageUrl(img.imagePath))
-            : [getFullImageUrl(item.imagePath)];
-          return {
-            id: item.offerId,
-            title: item.offerTitle,
-            description: item.offerSubtitle,
-            fullDescription: item.offerSubtitle,
-            image: getFullImageUrl(item.imagePath),
-            validTill: new Date(item.offerDate).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric'
-            }),
-            subImages
-          };
-        });
+        const items = Array.isArray(data)
+          ? data
+          : data && Array.isArray(data.items)
+          ? data.items
+          : [];
+
+        const mapped = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+          .map((item: any) => {
+            const mainImg = item.imagePath ? getFullImageUrl(item.imagePath) : "";
+            const subImages = Array.isArray(item.offerImages) && item.offerImages.length > 0
+              ? item.offerImages
+                  .filter((img: any) => Boolean(img.imagePath))
+                  .sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+                  .map((img: any) => getFullImageUrl(img.imagePath))
+              : [];
+
+            const allImages = Array.from(new Set([mainImg, ...subImages].filter(Boolean)));
+            const effectiveImage = mainImg || (allImages.length > 0 ? allImages[0] : "https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?auto=compress&cs=tinysrgb&w=800");
+            const effectiveSubImages = allImages.length > 0 ? allImages : [effectiveImage];
+
+            let formattedDate = "Limited Period";
+            if (item.offerDate) {
+              const d = new Date(item.offerDate);
+              if (!isNaN(d.getTime())) {
+                formattedDate = d.toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric'
+                });
+              }
+            }
+
+            return {
+              id: item.offerId,
+              title: item.offerTitle || "Special Offer",
+              description: item.offerSubtitle || "",
+              fullDescription: item.offerSubtitle || "",
+              image: effectiveImage,
+              validTill: formattedDate,
+              subImages: effectiveSubImages,
+              displayOrder: item.displayOrder ?? 0,
+            };
+          });
+
         if (mapped.length > 0) {
           setOffersList(mapped);
         }
@@ -257,12 +305,20 @@ export default function Home() {
     const fetchPopups = async () => {
       try {
         const data = await DealsForeverApi.getAllIndexPopups();
-        const activePopups = (Array.isArray(data) ? data : [])
-          .filter((p: any) => p.isactive)
+        const items = Array.isArray(data)
+          ? data
+          : data && Array.isArray(data.items)
+          ? data.items
+          : [];
+        const activePopups = items
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.popupPriority ?? a.priority ?? 0) - (b.popupPriority ?? b.priority ?? 0))
           .map((p: any) => ({
+            id: p.popupId,
             title: p.popupTitle,
             description: p.popupSubtitle,
-            image: getFullImageUrl(p.desktopImagePath),
+            image: getFullImageUrl(p.desktopImagePath || p.imagePath),
+            priority: p.popupPriority,
           }));
         if (activePopups.length > 0) {
           setPopups(activePopups);
@@ -354,10 +410,10 @@ export default function Home() {
     const fetchBanners = async () => {
       try {
         const data = await DealsForeverApi.getAllBanners({ PageSize: 100 });
-        const items = data && Array.isArray(data.items) ? data.items : [];
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
         const activeBanners = items
-          .filter((b: any) => b.isActive)
-          .sort((a: any, b: any) => (b.bannerPriority || 0) - (a.bannerPriority || 0))
+          .filter(isItemActive)
+          .sort((a: any, b: any) => (a.bannerPriority ?? a.priority ?? 0) - (b.bannerPriority ?? b.priority ?? 0))
           .map((b: any) => ({
             image: getFullImageUrl(b.imagePath),
             title: b.bannerTitle,
@@ -952,22 +1008,23 @@ export default function Home() {
             onMouseLeave={brandsCarousel.onMouseLeave}
           >
             {getPage(brandsList, brandsCarousel.page, 4).map((brand, i) => (
-              <div
+              <Link
                 key={`${brandsCarousel.page}-${i}`}
-                className="h-20 sm:h-24 bg-white rounded-xl shadow-sm border border-[#e8e0d5] flex items-center justify-center hover:shadow-md hover:border-[#aa8453]/40 transition-all duration-300 animate-fade-in-up shrink-0 w-[46%] md:w-[31%] lg:w-auto snap-start"
+                to={`/brands?brand=${encodeURIComponent(brand.name.toLowerCase().trim())}`}
+                className="h-20 sm:h-24 bg-white rounded-xl shadow-sm border border-[#e8e0d5] flex items-center justify-center hover:shadow-md hover:border-[#aa8453]/40 transition-all duration-300 animate-fade-in-up shrink-0 w-[46%] md:w-[31%] lg:w-auto snap-start p-2"
               >
                 {brand.logo ? (
                   <img
                     src={brand.logo}
                     alt={brand.name}
-                    className="max-w-[50%] max-h-[60%] object-contain"
+                    className="max-w-[70%] max-h-[70%] object-contain"
                   />
                 ) : (
-                  <span className="text-xs text-[#aa8453] font-semibold tracking-wide opacity-40">
+                  <span className="text-xs text-[#aa8453] font-semibold tracking-wide opacity-70">
                     {brand.name}
                   </span>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
           <div className="flex justify-center gap-2 mt-4 sm:mt-6">

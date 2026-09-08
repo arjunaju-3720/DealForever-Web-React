@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
+import { BASE_URL } from '../utils/baseUrl';
 
 interface PageBannerProps {
   title: string;
@@ -8,7 +9,7 @@ interface PageBannerProps {
 }
 
 export default function PageBanner({ title, subtitle, breadcrumbs }: PageBannerProps) {
-  const bannerUrl = (import.meta.env.VITE_BASE_URL || '') + '/images/BusinessOpportunity/UPDATED/01%20BANNER%20BUSINESS_OPPORTUNITY.jpg.jpeg';
+  const bannerUrl = BASE_URL + '/images/BusinessOpportunity/UPDATED/01%20BANNER%20BUSINESS_OPPORTUNITY.jpg.jpeg';
   return (
     <div className="page-banner">
       <div 

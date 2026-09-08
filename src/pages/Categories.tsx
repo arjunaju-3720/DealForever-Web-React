@@ -3,35 +3,32 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import PageBanner from "../components/PageBanner";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 
 const offlineCategories = [
   {
-    name: "Health & Wellness",
-    description: "Premium health supplements, immunity boosters, and wellness products crafted with natural ingredients.",
-    image: "https://images.pexels.com/photos/4040752/pexels-photo-4040752.jpeg?auto=compress&cs=tinysrgb&w=600",
-    count: 24,
-    color: "#2ecc71",
+    name: "Men's Fashion",
+    description: "Not following trends. Setting them.",
+    image: "https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&cs=tinysrgb&w=600",
+    color: "#3498db",
   },
   {
-    name: "Personal Care",
-    description: "Gentle, effective personal care products made from organic and herbal ingredients for daily use.",
-    image: "https://images.pexels.com/photos/4041391/pexels-photo-4041391.jpeg?auto=compress&cs=tinysrgb&w=600",
-    count: 18,
-    color: "#3498db",
+    name: "Books",
+    description: "Memorable lines from books, speeches, or poems.",
+    image: "https://images.pexels.com/photos/159866/books-book-pages-read-literature-159866.jpeg?auto=compress&cs=tinysrgb&w=600",
+    color: "#9b59b6",
   },
   {
     name: "Home Care",
     description: "Eco-friendly cleaning and home care solutions that are tough on dirt but gentle on the environment.",
     image: "https://images.pexels.com/photos/4040754/pexels-photo-4040754.jpeg?auto=compress&cs=tinysrgb&w=600",
-    count: 12,
     color: "#e67e22",
   },
   {
-    name: "Digital Products",
-    description: "Premium wellness solutions, digital learning resources, and software tools for daily lifestyle enhancement.",
-    image: "https://images.pexels.com/photos/4041393/pexels-photo-4041393.jpeg?auto=compress&cs=tinysrgb&w=600",
-    count: 8,
-    color: "#9b59b6",
+    name: "Personal Care",
+    description: "Gentle, effective personal care products made from organic and herbal ingredients for daily use.",
+    image: "https://images.pexels.com/photos/4041391/pexels-photo-4041391.jpeg?auto=compress&cs=tinysrgb&w=600",
+    color: "#2ecc71",
   },
 ];
 
@@ -49,7 +46,7 @@ const getFullImageUrl = (path: string) => {
 };
 
 export default function Categories() {
-  const [categoriesList, setCategoriesList] = useState<any[]>(offlineCategories);
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,24 +54,40 @@ export default function Categories() {
     const fetchCategoriesAndProductCount = async () => {
       try {
         setLoading(true);
-        const [categoriesRes, productsRes] = await Promise.all([
+        const [categoriesRes, productsRes] = await Promise.allSettled([
           DealsForeverApi.getAllCategories(),
           DealsForeverApi.getAllProducts(),
         ]);
 
-        const catItems = categoriesRes && Array.isArray(categoriesRes.items) ? categoriesRes.items : [];
-        const prodItems = Array.isArray(productsRes) ? productsRes : [];
+        const catData = categoriesRes.status === "fulfilled" ? categoriesRes.value : null;
+        const prodData = productsRes.status === "fulfilled" ? productsRes.value : null;
+
+        const catItems = Array.isArray(catData)
+          ? catData
+          : catData && Array.isArray(catData.items)
+          ? catData.items
+          : [];
+
+        const prodItems = Array.isArray(prodData)
+          ? prodData
+          : prodData && Array.isArray(prodData.items)
+          ? prodData.items
+          : [];
 
         if (catItems.length > 0) {
-          const activeCats = catItems.filter((cat: any) => cat.isActive !== false);
-          const colors = ["#2ecc71", "#3498db", "#e67e22", "#9b59b6", "#e74c3c", "#1abc9c"];
+          const activeCats = catItems
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0));
+          const colors = ["#3498db", "#9b59b6", "#e67e22", "#2ecc71", "#e74c3c", "#1abc9c", "#aa8453"];
 
           const mappedCats = activeCats.map((cat: any, idx: number) => {
             const productCount = prodItems.filter(
-              (p: any) => p.categoryId === cat.categoryId && p.isActive !== false
+              (p: any) =>
+                (p.categoryId === cat.categoryId ||
+                  p.categoryName?.toLowerCase().trim() === cat.categoryName?.toLowerCase().trim()) &&
+                isItemActive(p)
             ).length;
 
-            // Find matching offline image or fallback placeholder
             const matchedOffline = offlineCategories.find(
               (oc) => oc.name.toLowerCase() === cat.categoryName.toLowerCase()
             );
@@ -86,12 +99,19 @@ export default function Categories() {
                 ? getFullImageUrl(cat.imagePath)
                 : matchedOffline?.image ||
                   "https://images.pexels.com/photos/4040752/pexels-photo-4040752.jpeg?auto=compress&cs=tinysrgb&w=600",
-              count: productCount || matchedOffline?.count || 0,
+              count: productCount,
               color: matchedOffline?.color || colors[idx % colors.length],
             };
           });
 
           setCategoriesList(mappedCats);
+        } else {
+          setCategoriesList(
+            offlineCategories.map((oc, idx) => ({
+              ...oc,
+              count: 0,
+            }))
+          );
         }
         setError(null);
       } catch (err: any) {
@@ -150,7 +170,7 @@ export default function Categories() {
                       className="inline-block px-3 py-1 rounded-full text-xs font-bold text-white mb-3 w-fit"
                       style={{ backgroundColor: cat.color }}
                     >
-                      {cat.count} Products
+                      {cat.count} {cat.count === 1 ? 'Product' : 'Products'}
                     </div>
                     <h3 className="text-2xl font-bold text-white mb-2">{cat.name}</h3>
                     <p className="text-white/70 text-sm mb-4 line-clamp-2">{cat.description}</p>

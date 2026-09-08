@@ -3,6 +3,7 @@ import { Calendar, Clock, MapPin, User } from "lucide-react";
 import PageBanner from "../components/PageBanner";
 import { scheduleItems } from "../data/siteData";
 import { DealsForeverApi } from "../services/api";
+import { BASE_URL, isItemActive } from "../utils/baseUrl";
 
 const typeColors: Record<string, string> = {
   Meeting: "#3498db",
@@ -11,7 +12,7 @@ const typeColors: Record<string, string> = {
   Orientation: "#9b59b6",
 };
 
-const mapimage = import.meta.env.VITE_BASE_URL + "/images/maps.svg";
+const mapimage = BASE_URL + "/images/maps.svg";
 
 const formatTime = (timeStr: string) => {
   if (!timeStr) return "";
@@ -40,9 +41,11 @@ export default function Schedules() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllSchedules();
-        if (Array.isArray(data) && data.length > 0) {
-          const activeSchedules = data
-            .filter((s: any) => s.isActive !== false)
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        if (items.length > 0) {
+          const activeSchedules = items
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0))
             .map((s: any) => {
               const matchedMock = scheduleItems.find(
                 (m) => m.title.toLowerCase() === s.title.toLowerCase()

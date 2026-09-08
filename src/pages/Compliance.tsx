@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Download, FileText } from 'lucide-react';
 import PageBanner from '../components/PageBanner';
 import { DealsForeverApi } from '../services/api';
+import { isItemActive } from '../utils/baseUrl';
 
 const complianceDocsFallback = [
   { id: 1, title: 'GST Registration Certificate', type: 'PDF', size: '0.8 MB' },
@@ -41,8 +42,11 @@ export default function Compliance() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllCompliance();
-        if (Array.isArray(data) && data.length > 0) {
-          const activeDocs = data.filter((d: any) => d.isActive !== false);
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        if (items.length > 0) {
+          const activeDocs = items
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0));
           setDocuments(activeDocs);
         }
         setError(null);

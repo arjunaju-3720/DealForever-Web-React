@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import PageBanner from "../components/PageBanner";
 import { galleryImages } from "../data/siteData";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 
 const getFullImageUrl = (path: string) => {
   if (!path) return '';
@@ -29,13 +30,16 @@ export default function Gallery() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllGallery({ PageSize: 100 });
-        const items = data && Array.isArray(data.items) ? data.items : [];
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
         if (items.length > 0) {
           const activeItems = items
-            .filter((item: any) => item.isActive !== false)
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? a.galleryPriority ?? 0) - (b.priority ?? b.displayOrder ?? b.galleryPriority ?? 0))
             .map((item: any) => {
               const mainImg = getFullImageUrl(item.imagePath);
               const extraImgs = (item.galleryImages || [])
+                .filter(isItemActive)
+                .sort((a: any, b: any) => (a.displayOrder ?? a.priority ?? 0) - (b.displayOrder ?? b.priority ?? 0))
                 .map((img: any) => getFullImageUrl(img.imagePath))
                 .filter(Boolean);
 
@@ -46,6 +50,7 @@ export default function Gallery() {
                 title: item.galleryTitle || '',
                 description: item.galleryDescription || '',
                 subImages: [mainImg, ...extraImgs],
+                priority: item.priority ?? item.displayOrder,
               };
             });
           setGalleryList(activeItems);

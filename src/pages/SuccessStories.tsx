@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import PageBanner from "../components/PageBanner";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 
 interface SuccessStory {
   id: number;
@@ -18,7 +19,7 @@ const successStories: SuccessStory[] = [
     id: 1,
     name: "Abdul Rahiman",
     title: "Diamond Distributor",
-    category: "Health & Wellness",
+    category: "Men's Fashion",
     image:
       "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=400",
     excerpt:
@@ -57,7 +58,7 @@ const successStories: SuccessStory[] = [
     id: 4,
     name: "Geeta Nair",
     title: "Diamond Distributor",
-    category: "Digital Products",
+    category: "Books",
     image:
       "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=400",
     excerpt:
@@ -70,13 +71,13 @@ const successStories: SuccessStory[] = [
     id: 5,
     name: "Mohammed Ashraf",
     title: "Platinum Distributor",
-    category: "Health & Wellness",
+    category: "Men's Fashion",
     image:
       "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=400",
     excerpt:
-      "A fitness enthusiast who found his calling in promoting health and wellness products, building a thriving business across three states.",
+      "A fitness enthusiast who found his calling in promoting quality lifestyle products, building a thriving business across three states.",
     fullStory:
-      "Mohammed Ashraf was passionate about fitness but working in a corporate job that left little time for his interests. Deal Forever's health and wellness products aligned perfectly with his lifestyle. He started by recommending products to his gym network, which grew organically through word of mouth. His authentic passion and product knowledge helped him build trust. Today, he operates across Kerala, Karnataka, and Tamil Nadu, combining his fitness expertise with successful distributorship.",
+      "Mohammed Ashraf was passionate about fitness and style but working in a corporate job that left little time for his interests. Deal Forever's products aligned perfectly with his lifestyle. He started by recommending products to his network, which grew organically through word of mouth. His authentic passion and product knowledge helped him build trust. Today, he operates across Kerala, Karnataka, and Tamil Nadu, combining his expertise with successful distributorship.",
     location: "Kozhikode, Kerala",
   },
   {
@@ -109,7 +110,7 @@ const successStories: SuccessStory[] = [
     id: 8,
     name: "Anjali Krishnan",
     title: "Platinum Distributor",
-    category: "Digital Products",
+    category: "Books",
     image:
       "https://images.pexels.com/photos/733872/pexels-photo-733872.jpeg?auto=compress&cs=tinysrgb&w=400",
     excerpt:
@@ -146,9 +147,13 @@ export default function SuccessStories() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllSuccessStories({ PageSize: 100 });
-        const items = data && Array.isArray(data.items) ? data.items : [];
+        const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
         if (items.length > 0) {
-          const mappedStories = items.map((item: any) => {
+          const activeItems = items
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0));
+
+          const mappedStories = activeItems.map((item: any) => {
             const matchedMock = successStories.find(
               (ss) => ss.name.toLowerCase() === item.title.toLowerCase()
             );
@@ -168,6 +173,7 @@ export default function SuccessStories() {
               excerpt: excerpt || matchedMock?.excerpt || "",
               fullStory: desc || matchedMock?.fullStory || "",
               location: item.place || matchedMock?.location || "",
+              priority: item.priority ?? item.displayOrder,
             };
           });
           setStoriesList(mappedStories);

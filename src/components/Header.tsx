@@ -32,9 +32,10 @@ import {
   FaXTwitter,
 } from "react-icons/fa6";
 import type { IconType } from "react-icons";
+import { BASE_URL, isItemActive } from "../utils/baseUrl";
 
-const playstore = import.meta.env.VITE_BASE_URL + "/images/PLASTORE.png";
-const appstore = import.meta.env.VITE_BASE_URL + "/images/APP STORE.png";
+const playstore = BASE_URL + "/images/PLASTORE.png";
+const appstore = BASE_URL + "/images/APP STORE.png";
 
 export const socialIcons: Record<string, IconType> = {
   instagram: FaInstagram,
@@ -56,8 +57,7 @@ const mobileNavIcons: Record<string, LucideIcon> = {
   Schedules: CalendarCheck,
 };
 
-const brandLogo =
-  import.meta.env.VITE_BASE_URL + "/images/WEB HEADER LOGO 04.png";
+const brandLogo = BASE_URL + "/images/WEB HEADER LOGO 04.png";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -81,10 +81,11 @@ export default function Header() {
         ]);
 
         let activeCategories = [];
-        const categoryItems = categoriesRes && Array.isArray(categoriesRes.items) ? categoriesRes.items : [];
+        const categoryItems = categoriesRes && Array.isArray(categoriesRes.items) ? categoriesRes.items : (Array.isArray(categoriesRes) ? categoriesRes : []);
         if (categoryItems.length > 0) {
           activeCategories = categoryItems
-            .filter((cat: any) => cat.isActive !== false)
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0))
             .map((cat: any) => ({
               label: cat.categoryName,
               path: `/categories/${cat.categoryName.toLowerCase().trim().replace(/\s+/g, "-")}`,
@@ -92,9 +93,11 @@ export default function Header() {
         }
 
         let activeBrands = [];
-        const brandItems = brandsRes && Array.isArray(brandsRes.items) ? brandsRes.items : [];
+        const brandItems = brandsRes && Array.isArray(brandsRes.items) ? brandsRes.items : (Array.isArray(brandsRes) ? brandsRes : []);
         if (brandItems.length > 0) {
           activeBrands = brandItems
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0))
             .map((brand: any) => ({
               label: brand.ourBrandName,
               path: `/brands?brand=${brand.ourBrandName.toLowerCase().trim().replace(/\s+/g, "-")}`,

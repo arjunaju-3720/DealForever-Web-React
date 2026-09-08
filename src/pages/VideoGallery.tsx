@@ -1,8 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Youtube } from 'lucide-react';
+import { Youtube, Play } from 'lucide-react';
 import PageBanner from '../components/PageBanner';
 import { videoItems } from '../data/siteData';
 import { DealsForeverApi } from '../services/api';
+import { isItemActive } from '../utils/baseUrl';
+
+const getFullImageUrl = (path: string) => {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path;
+
+  const apiUrl = import.meta.env.VITE_API_BASE_URL || 'https://mydealforever.com/api';
+  const baseApiUrl = apiUrl.replace(/\/api\/api\/?$/, '/api');
+  return `${baseApiUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+};
 
 const getYoutubeId = (linkOrId: string) => {
   if (!linkOrId) return '';
@@ -27,6 +37,7 @@ const getYoutubeId = (linkOrId: string) => {
 
 export default function VideoGallery() {
   const [videos, setVideos] = useState<any[]>(videoItems);
+  const [playingVideoId, setPlayingVideoId] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,8 +46,16 @@ export default function VideoGallery() {
       try {
         setLoading(true);
         const data = await DealsForeverApi.getAllVideoGallery();
-        if (Array.isArray(data) && data.length > 0) {
-          const activeVideos = data.filter((v: any) => v.isActive !== false);
+        const items = Array.isArray(data)
+          ? data
+          : data && Array.isArray(data.items)
+          ? data.items
+          : [];
+
+        if (items.length > 0) {
+          const activeVideos = items
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
           setVideos(activeVideos);
         }
         setError(null);
@@ -100,42 +119,92 @@ export default function VideoGallery() {
             /* Videos Grid */
             <div className="grid sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
               {videos.map((video, i) => {
+                const videoKey = video.videoGalleryId || video.id || i;
                 const youtubeId = getYoutubeId(video.youtubeLink || video.youtubeId);
-                const categoryText = video.category || video.title || '';
+                const categoryText = video.title || video.category || '';
                 const titleText = video.subTitle || video.title || '';
+                const thumbnailImage = video.imagePath
+                  ? getFullImageUrl(video.imagePath)
+                  : (youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : '');
+                const isPlaying = playingVideoId === videoKey;
 
                 return (
                   <div
-                    key={video.videoGalleryId || video.id || i}
-                    className="rounded-xl overflow-hidden border border-gray-100 shadow-sm"
+                    key={videoKey}
+                    className="rounded-xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-shadow bg-white flex flex-col"
                   >
-                    <div className="aspect-video w-full">
-                      {youtubeId ? (
+                    <div className="aspect-video w-full relative bg-black overflow-hidden">
+                      {isPlaying && youtubeId ? (
                         <iframe
                           width="100%"
                           height="100%"
-                          src={`https://www.youtube.com/embed/${youtubeId}`}
+                          src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&enablejsapi=1`}
                           title={titleText}
                           frameBorder="0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                           allowFullScreen
                           className="w-full h-full"
                         />
                       ) : (
-                        <div className="w-full h-full bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
-                          No Video Link
+                        <div
+                          onClick={() => youtubeId && setPlayingVideoId(videoKey)}
+                          className="relative w-full h-full cursor-pointer group flex items-center justify-center select-none"
+                        >
+                          {thumbnailImage ? (
+                            <img
+                              src={thumbnailImage}
+                              alt={titleText}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gray-900 flex items-center justify-center text-white/60">
+                              <Youtube size={48} className="text-red-500" />
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-black/25 group-hover:bg-black/40 transition-colors" />
+
+                          {/* Play button badge overlay */}
+                          {youtubeId && (
+                            <div className="absolute w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-red-600/90 group-hover:bg-red-600 text-white flex items-center justify-center shadow-xl transition-transform duration-300 group-hover:scale-110">
+                              <Play size={24} className="fill-white translate-x-0.5" />
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
 
-                    <div className="p-3">
-                      <p className="text-xs text-[#aa8453] font-semibold mb-1">
-                        {categoryText}
-                      </p>
+                    <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                      <div>
+                        {categoryText && (
+                          <p className="text-xs text-[#aa8453] font-semibold mb-1">
+                            {categoryText}
+                          </p>
+                        )}
 
-                      <h3 className="font-semibold text-[#191717] text-sm line-clamp-2">
-                        {titleText}
-                      </h3>
+                        <h3 className="font-semibold text-[#191717] text-sm line-clamp-2">
+                          {titleText}
+                        </h3>
+                      </div>
+
+                      {youtubeId && (
+                        <div className="flex items-center justify-between pt-2 border-t border-gray-100 mt-auto">
+                          <button
+                            onClick={() => setPlayingVideoId(isPlaying ? null : videoKey)}
+                            className="text-xs font-semibold text-[#aa8453] hover:underline flex items-center gap-1"
+                          >
+                            {isPlaying ? 'Close Player' : 'Play Video'}
+                          </button>
+                          <a
+                            href={video.youtubeLink || `https://www.youtube.com/watch?v=pjeDdY5w-kQ`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-red-600 font-medium transition-colors"
+                          >
+                            <Youtube size={14} className="text-red-600" />
+                            Watch on YouTube
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

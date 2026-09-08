@@ -4,8 +4,9 @@ import {
   CheckCircle2, ChevronRight, ArrowRight, Loader2,
 } from 'lucide-react';
 import PageBanner from '../components/PageBanner';
+import { BASE_URL } from '../utils/baseUrl';
 
-const IMG = (import.meta.env.VITE_BASE_URL ?? '') + '/images/';
+const IMG = BASE_URL + '/images/';
 
 const whyJoin = [
   {

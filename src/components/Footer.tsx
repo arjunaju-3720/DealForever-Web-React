@@ -9,16 +9,15 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { siteConfig, policyLinks, socialIcons } from "../data/siteData";
+import { BASE_URL } from "../utils/baseUrl";
 
-const brandLogo =
-  import.meta.env.VITE_BASE_URL + "/images/WEB HEADER LOGO 04.png";
-const shield = import.meta.env.VITE_BASE_URL + "/images/icons8-shield-50.png";
-const handshake =
-  import.meta.env.VITE_BASE_URL + "/images/icons8-trust-50 (2).png";
-const truck = import.meta.env.VITE_BASE_URL + "/images/icons8-truck-50 (1).png";
-const playstore = import.meta.env.VITE_BASE_URL + "/images/PLASTORE.png";
-const appstore = import.meta.env.VITE_BASE_URL + "/images/APP STORE.png";
-const payments = import.meta.env.VITE_BASE_URL + "/images/Untitled-7.png";
+const brandLogo = BASE_URL + "/images/WEB HEADER LOGO 04.png";
+const shield = BASE_URL + "/images/icons8-shield-50.png";
+const handshake = BASE_URL + "/images/icons8-trust-50 (2).png";
+const truck = BASE_URL + "/images/icons8-truck-50 (1).png";
+const playstore = BASE_URL + "/images/PLASTORE.png";
+const appstore = BASE_URL + "/images/APP STORE.png";
+const payments = BASE_URL + "/images/Untitled-7.png";
 
 const trustBadges = [
   { icon: shield, label: "Genuine Brands & Products" },

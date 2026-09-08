@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import PageBanner from "../components/PageBanner";
 import { products, siteConfig } from "../data/siteData";
 import { DealsForeverApi } from "../services/api";
+import { isItemActive } from "../utils/baseUrl";
 
 const brandMeta: Record<string, { title: string; subtitle: string }> = {
   assura: {
@@ -60,12 +61,20 @@ export default function Brands() {
           DealsForeverApi.getAllOurBrands({ PageSize: 100 }),
         ]);
 
-        if (Array.isArray(productsRes) && productsRes.length > 0) {
-          const activeProducts = productsRes.filter((p: any) => p.isActive !== false);
+        const prodItems = Array.isArray(productsRes) ? productsRes : (productsRes && Array.isArray(productsRes.items) ? productsRes.items : []);
+        if (prodItems.length > 0) {
+          const activeProducts = prodItems
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0));
           setProductsList(activeProducts);
         }
-        if (brandsRes && Array.isArray(brandsRes.items)) {
-          setBrandsList(brandsRes.items);
+
+        const brandItems = Array.isArray(brandsRes) ? brandsRes : (brandsRes && Array.isArray(brandsRes.items) ? brandsRes.items : []);
+        if (brandItems.length > 0) {
+          const activeBrands = brandItems
+            .filter(isItemActive)
+            .sort((a: any, b: any) => (a.priority ?? a.displayOrder ?? 0) - (b.priority ?? b.displayOrder ?? 0));
+          setBrandsList(activeBrands);
         }
         setError(null);
       } catch (err: any) {
@@ -87,30 +96,37 @@ export default function Brands() {
     }
   };
 
+  const normalizeBrand = (str: string) => str.toLowerCase().trim().replace(/[-\s]+/g, "");
+
   const brandTabs = [
-    { label: "All", slug: "" },
+    { label: "All", slug: "", image: "" },
     ...(brandsList.length > 0
       ? brandsList.map((b: any) => ({
           label: b.ourBrandName,
           slug: b.ourBrandName.toLowerCase().trim(),
+          image: b.imagePath ? getFullImageUrl(b.imagePath) : "",
         }))
       : siteConfig.brands.map((brand) => ({
           label: brand,
-          slug: brand.toLowerCase(),
+          slug: brand.toLowerCase().trim(),
+          image: "",
         }))),
   ];
 
-  const currentBrandName = brandTabs.find((tab) => tab.slug === activeBrand.toLowerCase())?.label || activeBrand;
-  const meta = brandMeta[activeBrand.toLowerCase()] ?? {
-    title: formatName(currentBrandName) || "All Brands",
+  const matchedTab = brandTabs.find((tab) => normalizeBrand(tab.slug) === normalizeBrand(activeBrand));
+  const currentBrandName = matchedTab?.label || activeBrand;
+  const currentBrandLogo = matchedTab?.image || "";
+
+  const meta = {
+    title: activeBrand ? currentBrandName : "All Brands",
     subtitle: activeBrand
-      ? `Explore our complete range of products for ${formatName(currentBrandName)}`
+      ? `Explore our complete range of products for ${currentBrandName}`
       : "Explore our complete range of products across every brand",
   };
 
   const filtered = productsList.filter((p) => {
     const productBrand = p.ourBrandName || p.brand || "";
-    const matchBrand = activeBrand === "" || productBrand.toLowerCase().trim() === activeBrand.toLowerCase().trim();
+    const matchBrand = activeBrand === "" || normalizeBrand(productBrand) === normalizeBrand(activeBrand);
 
     const productName = p.productName || p.name || "";
     const matchSearch = productName.toLowerCase().includes(search.toLowerCase());
@@ -151,12 +167,12 @@ export default function Brands() {
                   className={`px-5 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
                     idx === 0 ? "sticky left-0 z-10 md:static" : ""
                   } ${
-                    activeBrand.toLowerCase() === tab.slug
+                    normalizeBrand(activeBrand) === normalizeBrand(tab.slug)
                       ? "bg-[#aa8453] text-white"
                       : "bg-[#faf8f5] text-[#555] hover:bg-[#f0e9df]"
                   }`}
                 >
-                  {formatName(tab.label)}
+                  {tab.label}
                 </button>
               ))}
             </div>
@@ -226,7 +242,7 @@ export default function Brands() {
                         {/* Back */}
                         <div className="flip-card-back absolute inset-0 bg-[#aa8453] rounded-xl shadow-md p-4 sm:p-6 flex flex-col text-white">
                           <p className="text-xs font-semibold uppercase tracking-wider mb-2 text-white/70">
-                            {formatName(brandVal)}
+                            {brandVal}
                           </p>
                           <h3 className="font-bold text-base sm:text-lg mb-3">{nameVal}</h3>
                           <p className="text-sm text-white/80 mb-4 leading-relaxed line-clamp-6">
